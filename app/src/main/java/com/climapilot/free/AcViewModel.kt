@@ -1,0 +1,650 @@
+package com.climapilot.free
+
+import android.app.Application
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.climapilot.free.midea.AcState
+import com.climapilot.free.midea.EnergyUsage
+import com.climapilot.free.midea.MideaAc
+import com.climapilot.free.midea.MideaAcSession
+import com.climapilot.free.midea.MideaDevice
+import com.climapilot.free.midea.MideaDiscovery
+import com.climapilot.free.ir.IrRemote
+import com.climapilot.free.ir.MideaIr
+import com.climapilot.free.widget.WidgetRepo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.math.roundToInt
+
+enum class Status { Idle, Discovering, Connecting, Connected, Error }
+
+/**
+ * EN: Fan presets exposed in the UI. The value is the raw protocol fan byte (102 = auto).
+ * DE: In der UI angebotene Lüfter-Vorgaben. Der Wert ist das rohe Lüfter-Byte des Protokolls (102 = Auto).
+ */
+enum class FanPreset(val labelRes: Int, val value: Int) {
+    Auto(R.string.fan_auto, 102),
+    // EN: 1% — the lowest possible setting, handy for "fan only + minimal airflow" testing. DE: 1% — die niedrigste mögliche Stufe, praktisch zum Testen mit „nur Lüften + minimalem Luftstrom".
+    Min(R.string.fan_min, 1),
+    Silent(R.string.fan_silent, 20),
+    Low(R.string.fan_low, 40),
+    Medium(R.string.fan_medium, 60),
+    High(R.string.fan_high, 80),
+    Turbo(R.string.fan_turbo, 100),
+}
+
+/**
+ * EN: The single source of truth for the UI. Holds discovery results, the live device state and the
+ *     user's desired control state, and exposes intent functions the Compose screens call. Network
+ *     work runs in coroutines; a Mutex serialises access to the one socket.
+ * DE: Die alleinige Wahrheitsquelle für die UI. Hält Suchergebnisse, den Live-Gerätezustand und den
+ *     gewünschten Steuerzustand des Nutzers und stellt Funktionen bereit, die die Compose-Screens
+ *     aufrufen. Netzwerkarbeit läuft in Coroutinen; ein Mutex serialisiert den Zugriff auf das eine Socket.
+ */
+class AcViewModel(app: Application) : AndroidViewModel(app) {
+
+    /** EN: Push the current desired/live state to the home-screen widget(s). DE: Den aktuellen Soll-/Live-Zustand an die Homescreen-Widgets senden. */
+    private fun publishWidget() {
+        val dev = connectedDevice
+        WidgetRepo.publish(
+            getApplication(),
+            present = dev != null,
+            name = dev?.name?.ifBlank { "Midea" } ?: "Midea",
+            powerOn = powerOn,
+            mode = mode,
+            targetTemp = tempC,
+            indoorTemp = live?.indoorTemp,
+            powerW = energy?.powerW?.takeIf { !it.isNaN() },
+            device = dev,
+        )
+        // EN: Log a throttled usage sample (power/temps/fan) for the History charts — only when enabled. DE: Einen gedrosselten Messwert (Leistung/Temperaturen/Lüfter) für die Verlaufs-Charts aufzeichnen — nur wenn aktiviert.
+        if (dev != null && historyEnabled) {
+            UsageHistory.record(getApplication(), dev.id, energy?.powerW, energy?.totalKwh, powerOn, live?.indoorTemp, live?.outdoorTemp, fan)
+        }
+    }
+
+    // EN: ---- discovery / connection ---- / DE: ---- Gerätesuche / Verbindung ----
+    var devices by mutableStateOf<List<MideaDevice>>(emptyList()); private set
+    var status by mutableStateOf(Status.Idle); private set
+    var error by mutableStateOf<String?>(null); private set
+    var connectedDevice by mutableStateOf<MideaDevice?>(null); private set
+    var busy by mutableStateOf(false); private set
+
+    // EN: ---- desired control state (mirrored from the session for the UI) ----
+    // DE: ---- gewünschter Steuerzustand (für die UI aus der Sitzung gespiegelt) ----
+    var powerOn by mutableStateOf(true); private set
+    var mode by mutableStateOf(MideaAc.MODE_COOL); private set
+    var tempC by mutableStateOf(24.0); private set
+    var fan by mutableStateOf(60); private set
+    var swing by mutableStateOf(false); private set
+    var eco by mutableStateOf(false); private set
+    var beep by mutableStateOf(false); private set
+    var rate by mutableStateOf(MideaAc.RATE_OFF); private set
+
+    // EN: ---- live readouts (read back from the device) ---- / DE: ---- Live-Anzeigen (vom Gerät zurückgelesen) ----
+    var live by mutableStateOf<AcState?>(null); private set
+    var energy by mutableStateOf<EnergyUsage?>(null); private set
+    var rateLevels by mutableStateOf(0); private set     // EN: 0 = no gear support, 2, or 5 / DE: 0 = keine Gang-Unterstützung, 2 oder 5
+
+    // EN: Device-specific capabilities (whether to show the toggle) + their current desired state.
+    // DE: Gerätespezifische Fähigkeiten (ob der Schalter gezeigt wird) + ihr aktueller Soll-Zustand.
+    var capAnion by mutableStateOf(false); private set
+    var capSelfClean by mutableStateOf(false); private set
+    var capOutSilent by mutableStateOf(false); private set
+    var anion by mutableStateOf(false); private set
+    var selfClean by mutableStateOf(false); private set
+    var outSilent by mutableStateOf(false); private set
+    // EN: Assumed LED-display state. The Midea display command is toggle-only with no readable state, so
+    //     this mirrors what we last sent (like the IR toggles); a switch starts "on" (units usually do).
+    // DE: Angenommener LED-Anzeige-Zustand. Der Midea-Display-Befehl ist nur ein Umschalter ohne
+    //     auslesbaren Zustand, daher spiegelt dies das zuletzt Gesendete (wie die IR-Schalter); der Schalter
+    //     startet „an" (Geräte meist auch).
+    var display by mutableStateOf(true); private set
+
+    // EN: Display preferences. DE: Anzeige-Einstellungen.
+    var useFahrenheit by mutableStateOf(false); private set
+    var pricePerKwh by mutableStateOf(0.0); private set
+    // EN: Auto power-off after the AC runs this many hours (0 = off). DE: Auto-Aus, nachdem die Klima so viele Stunden läuft (0 = aus).
+    var maxRuntimeHours by mutableStateOf(0); private set
+    // EN: Record the AC history + run the background poll (off by default). DE: Klima-Verlauf aufzeichnen + Hintergrund-Poll (standardmäßig aus).
+    var historyEnabled by mutableStateOf(false); private set
+    // EN: IR-remote mode — transmit-only (IR blaster), no LAN session, no readback; the state shown is assumed. DE: IR-Fernbedienungs-Modus — nur senden (IR-Blaster), keine LAN-Sitzung, kein Readback; der gezeigte Zustand ist angenommen.
+    var irMode by mutableStateOf(false); private set
+    // EN: IR special-command toggles. IR is one-way, so these reflect what was last sent, not a confirmed device state. DE: IR-Sonderbefehl-Umschalter. IR ist einweg, daher spiegeln sie das zuletzt Gesendete, nicht einen bestätigten Gerätezustand.
+    var irQuiet by mutableStateOf(false); private set
+    var irTurbo by mutableStateOf(false); private set
+    var irEcono by mutableStateOf(false); private set
+    var irSwing by mutableStateOf(false); private set
+
+    // EN: Last custom sleep-timer duration, shown as a saved quick chip (0 = none).
+    // DE: Letzte eigene Sleep-Timer-Dauer, als gespeicherter Schnell-Chip angezeigt (0 = keine).
+    var sleepCustomMinutes by mutableStateOf(0); private set
+
+    // EN: ---- quick scenes ---- one-tap presets of the full control state, persisted on device.
+    // DE: ---- Schnell-Szenen ---- Ein-Tipp-Vorlagen des gesamten Steuerzustands, lokal gespeichert.
+    var scenes by mutableStateOf<List<Scene>>(emptyList()); private set
+
+    // EN: ---- weekly plan ---- recurring "apply scene X on these weekdays from–to" windows, run in the
+    //     background even while idle (see PlanScheduler). DE: ---- Wochenplan ---- wiederkehrende Fenster
+    //     „Szene X an diesen Wochentagen von–bis", laufen auch im Standby im Hintergrund (siehe PlanScheduler).
+    var plan by mutableStateOf<List<PlanEntry>>(emptyList()); private set
+
+    // ---- sleep timer ----
+    var sleepTimerMinutes by mutableStateOf<Int?>(null); private set
+    private var sleepJob: Job? = null
+
+    private var session: MideaAcSession? = null
+    private var refreshJob: Job? = null
+    private val lock = Mutex()   // EN: serialise socket access / DE: Socket-Zugriff serialisieren
+
+    init {
+        // EN: Load saved scenes; on first run seed a few useful defaults and persist them once.
+        // DE: Gespeicherte Szenen laden; beim ersten Start ein paar nützliche Vorgaben anlegen und einmalig speichern.
+        val ctx = getApplication<Application>()
+        scenes = SceneRepo.load(ctx) ?: seedScenes(ctx).also { SceneRepo.save(ctx, it) }
+        // EN: Make sure any saved daily scene times are armed on every app start. DE: Sicherstellen, dass gespeicherte tägliche Szenenzeiten bei jedem App-Start aktiv sind.
+        SceneScheduler.rescheduleAll(ctx, scenes)
+        // EN: Load the weekly plan and re-arm its next event (arm only — opening the app never switches
+        //     the AC). DE: Den Wochenplan laden und sein nächstes Ereignis neu setzen (nur setzen — das
+        //     Öffnen der App schaltet die Klima nie).
+        plan = PlanRepo.load(ctx) ?: emptyList()
+        PlanScheduler.reschedule(ctx)
+        useFahrenheit = SettingsRepo.useFahrenheit(ctx)
+        pricePerKwh = SettingsRepo.pricePerKwh(ctx)
+        sleepCustomMinutes = SettingsRepo.sleepCustomMinutes(ctx)
+        maxRuntimeHours = SettingsRepo.maxRuntimeHours(ctx)
+        historyEnabled = SettingsRepo.historyEnabled(ctx)
+        // EN: If a sleep-timer alarm is still pending, resume its on-screen countdown. DE: Falls ein Sleep-Timer-Alarm noch aussteht, dessen Countdown-Anzeige fortsetzen.
+        restoreSleepTimer()
+    }
+
+    /** EN: Remember a custom sleep duration so it appears as a quick chip next time. DE: Eine eigene Sleep-Dauer merken, damit sie nächstes Mal als Schnell-Chip erscheint. */
+    fun setSleepCustom(minutes: Int) {
+        sleepCustomMinutes = minutes
+        SettingsRepo.setSleepCustomMinutes(getApplication(), minutes)
+    }
+
+    /** EN: Switch temperature unit (°C/°F) and persist. DE: Temperatureinheit (°C/°F) umschalten und speichern. */
+    fun setFahrenheit(value: Boolean) {
+        useFahrenheit = value
+        SettingsRepo.setUseFahrenheit(getApplication(), value)
+    }
+
+    /** EN: Set the price per kWh for cost estimates and persist. DE: Preis pro kWh für Kostenschätzung setzen und speichern. */
+    fun updatePricePerKwh(value: Double) {
+        pricePerKwh = value
+        SettingsRepo.setPricePerKwh(getApplication(), value)
+    }
+
+    /** EN: Set the "auto power-off after N hours" safety duration and persist (0 = off). DE: Die „Auto-Aus nach N Stunden"-Sicherheitsdauer setzen und speichern (0 = aus). */
+    fun updateMaxRuntimeHours(value: Int) {
+        maxRuntimeHours = value.coerceIn(0, 24)
+        SettingsRepo.setMaxRuntimeHours(getApplication(), maxRuntimeHours)
+    }
+
+    /** EN: Toggle history recording + the ~15 min background poll, and persist. DE: Verlaufs-Aufzeichnung + ~15-min-Hintergrund-Poll umschalten und speichern. */
+    fun updateHistoryEnabled(value: Boolean) {
+        historyEnabled = value
+        SettingsRepo.setHistoryEnabled(getApplication(), value)
+        HistoryPollWorker.setEnabled(getApplication(), value)
+    }
+
+    /**
+     * EN: When the AC is switched on, arm a max-runtime off-timer if enabled and none is pending — the
+     *     local equivalent of "turn it off when I'm away" (a hard ceiling on how long it runs). Skipped
+     *     in demo (no real device) and if the user already set their own sleep timer.
+     * DE: Beim Einschalten der Klima einen Max-Laufzeit-Off-Timer aktivieren, falls eingeschaltet und
+     *     keiner aussteht — die lokale Entsprechung von „aus, wenn ich weg bin" (harte Obergrenze für die
+     *     Laufzeit). Im Demo (kein echtes Gerät) und bei bereits gesetztem eigenem Sleep-Timer übersprungen.
+     */
+    private fun maybeArmMaxRuntime() {
+        val dev = connectedDevice ?: return
+        if (dev.id == 0L || maxRuntimeHours <= 0) return
+        if (SleepTimerScheduler.triggerAt(getApplication()) != null) return
+        startSleepTimer(maxRuntimeHours * 60)
+    }
+
+    /**
+     * EN: First-run preset scenes. These give new users something to tap immediately and double as
+     *     examples of what a scene captures (power, mode, temperature, fan, eco, swing).
+     * DE: Standard-Szenen beim ersten Start. Sie geben neuen Nutzern sofort etwas zum Antippen und
+     *     dienen zugleich als Beispiele dafür, was eine Szene speichert (Ein/Aus, Modus, Temperatur,
+     *     Lüfter, Eco, Swing).
+     */
+    private fun seedScenes(ctx: Context): List<Scene> = listOf(
+        Scene(name = ctx.getString(R.string.scene_boost), powerOn = true, mode = MideaAc.MODE_COOL, tempC = 18.0, fan = 100, eco = false, swing = false),
+        Scene(name = ctx.getString(R.string.scene_comfort), powerOn = true, mode = MideaAc.MODE_AUTO, tempC = 24.0, fan = 60, eco = false, swing = false),
+        Scene(name = ctx.getString(R.string.scene_eco_night), powerOn = true, mode = MideaAc.MODE_COOL, tempC = 26.0, fan = 20, eco = true, swing = false),
+    )
+
+    /**
+     * EN: Capture the current control state as a new named scene and persist it.
+     * DE: Den aktuellen Steuerzustand als neue, benannte Szene erfassen und speichern.
+     */
+    fun saveCurrentAsScene(name: String) {
+        val scene = Scene(
+            name = name.trim().ifBlank { getApplication<Application>().getString(R.string.scene_default_name) },
+            powerOn = powerOn, mode = mode, tempC = tempC, fan = fan, eco = eco, swing = swing,
+        )
+        scenes = scenes + scene
+        SceneRepo.save(getApplication(), scenes)
+        SceneScheduler.rescheduleAll(getApplication(), scenes)
+    }
+
+    /** EN: Delete a scene by id and persist. DE: Eine Szene per ID löschen und speichern. */
+    fun deleteScene(id: String) {
+        scenes = scenes.filterNot { it.id == id }
+        SceneRepo.save(getApplication(), scenes)
+        SceneScheduler.rescheduleAll(getApplication(), scenes)
+        // EN: Plan entries that referenced this scene now resolve to nothing — re-arm so they drop out.
+        // DE: Plan-Einträge, die diese Szene nutzten, laufen jetzt ins Leere — neu setzen, damit sie wegfallen.
+        PlanScheduler.reschedule(getApplication())
+    }
+
+    /**
+     * EN: Replace an existing scene (matched by id) with an edited copy and persist.
+     * DE: Eine bestehende Szene (per ID) durch eine bearbeitete Kopie ersetzen und speichern.
+     */
+    fun updateScene(scene: Scene) {
+        scenes = scenes.map { if (it.id == scene.id) scene else it }
+        SceneRepo.save(getApplication(), scenes)
+        SceneScheduler.rescheduleAll(getApplication(), scenes)
+        // EN: A scene's settings may have changed — re-arm the plan so it picks up the edit. DE: Die
+        //     Einstellungen einer Szene können sich geändert haben — den Plan neu setzen, damit er die Änderung übernimmt.
+        PlanScheduler.reschedule(getApplication())
+    }
+
+    /**
+     * EN: Add a new weekly-plan entry or replace an existing one (matched by id), persist it and re-arm
+     *     the next plan event. Saving never sends a command to the AC — the plan only acts at its
+     *     scheduled window boundaries — so editing the plan can never switch a running unit by surprise.
+     * DE: Einen neuen Wochenplan-Eintrag hinzufügen oder einen bestehenden (per ID) ersetzen, speichern
+     *     und das nächste Plan-Ereignis neu setzen. Das Speichern sendet nie einen Befehl an die Klima —
+     *     der Plan wirkt nur an seinen geplanten Fenstergrenzen — ein laufendes Gerät kann durch das
+     *     Bearbeiten also nie überraschend geschaltet werden.
+     */
+    fun savePlanEntry(entry: PlanEntry) {
+        plan = if (plan.any { it.id == entry.id }) {
+            plan.map { if (it.id == entry.id) entry else it }
+        } else {
+            plan + entry
+        }
+        PlanRepo.save(getApplication(), plan)
+        PlanScheduler.reschedule(getApplication())
+    }
+
+    /** EN: Delete a weekly-plan entry by id, persist and re-arm. DE: Einen Wochenplan-Eintrag per ID löschen, speichern und neu setzen. */
+    fun deletePlanEntry(id: String) {
+        plan = plan.filterNot { it.id == id }
+        PlanRepo.save(getApplication(), plan)
+        PlanScheduler.reschedule(getApplication())
+    }
+
+    /** EN: Enable/disable a plan entry (kept in the list either way) and re-arm. DE: Einen Plan-Eintrag aktivieren/deaktivieren (bleibt so oder so in der Liste) und neu setzen. */
+    fun setPlanEntryEnabled(id: String, enabled: Boolean) {
+        plan = plan.map { if (it.id == id) it.copy(enabled = enabled) else it }
+        PlanRepo.save(getApplication(), plan)
+        PlanScheduler.reschedule(getApplication())
+    }
+
+    fun discover() {
+        if (status == Status.Discovering) return
+        error = null
+        status = Status.Discovering
+        viewModelScope.launch {
+            try {
+                val found = MideaDiscovery.discover(5000).filter { it.isAc || it.type == 0 }
+                devices = found
+                status = if (connectedDevice != null) Status.Connected else Status.Idle
+                if (found.isEmpty()) error = "Keine Geräte gefunden. Gleiches WLAN? Sonst manuell hinzufügen."
+            } catch (e: Exception) {
+                status = Status.Error
+                error = "Suche fehlgeschlagen: ${e.message}"
+            }
+        }
+    }
+
+    /**
+     * EN: Add a device by hand (for when broadcast discovery isn't possible, e.g. the emulator).
+     * DE: Ein Gerät von Hand hinzufügen (wenn Broadcast-Suche nicht möglich ist, z. B. im Emulator).
+     */
+    fun addManualDevice(ip: String, port: Int, id: Long, name: String) {
+        val dev = MideaDevice(
+            ip = ip, port = port, id = id, sn = "", name = name.ifBlank { "Midea $ip" },
+            type = 0xAC, version = 3,
+        )
+        devices = (devices.filterNot { it.ip == ip } + dev)
+    }
+
+    fun connect(device: MideaDevice) {
+        error = null
+        status = Status.Connecting
+        viewModelScope.launch {
+            try {
+                stopRefresh()
+                session?.close()
+                // EN: Use the cached token/key if we have one (offline), and persist any fresh one.
+                // DE: Falls vorhanden, das gecachte Token/Schlüssel nutzen (offline) und ein frisches speichern.
+                val ctx = getApplication<Application>()
+                val s = MideaAcSession(
+                    device,
+                    cachedCreds = TokenRepo.load(ctx, device.id),
+                    onCredsFetched = { t, k -> TokenRepo.save(ctx, device.id, device.name, device.ip, device.port, t, k) },
+                )
+                s.connect()
+                session = s
+                connectedDevice = device
+                status = Status.Connected
+                // EN: pull current state + capabilities right away / DE: aktuellen Zustand + Fähigkeiten sofort abrufen
+                val caps = s.queryCapabilities()
+                rateLevels = caps?.rateLevels ?: 0
+                capAnion = caps?.anion == true
+                capSelfClean = caps?.selfClean == true
+                capOutSilent = caps?.outSilent == true
+                refreshOnce()
+                live?.let { syncFromState(it) }
+                startRefresh()
+                publishWidget()
+            } catch (e: Exception) {
+                status = Status.Error
+                error = getApplication<Application>().getString(R.string.error_connect, e.message ?: "")
+                session?.close(); session = null; connectedDevice = null
+            }
+        }
+    }
+
+    /**
+     * EN: Open the control screen in a safe demo state: no session is created, so no command ever
+     *     reaches a real device. Used for the emulator / UI preview.
+     * DE: Den Steuerungs-Bildschirm in einem sicheren Demo-Zustand öffnen: Es wird keine Sitzung
+     *     erstellt, sodass nie ein Befehl ein echtes Gerät erreicht. Für Emulator / UI-Vorschau.
+     */
+    fun connectDemo() {
+        stopRefresh()
+        session?.close(); session = null
+        connectedDevice = MideaDevice(
+            ip = "Demo", port = 6444, id = 0, sn = "",
+            name = getApplication<Application>().getString(R.string.demo_device_name),
+            type = 0xAC, version = 3,
+        )
+        status = Status.Connected
+        rateLevels = 2
+        // EN: Show all optional toggles in demo so the UI can be explored. DE: In der Demo alle optionalen Schalter zeigen, damit die UI erkundbar ist.
+        capAnion = true; capSelfClean = true; capOutSilent = true
+        anion = false; selfClean = false; outSilent = false; display = true
+        live = AcState(
+            powerOn = true, mode = MideaAc.MODE_COOL, targetTemp = 24.0, fanSpeed = 60,
+            indoorTemp = 23.5, outdoorTemp = 29.0, errorCode = 0,
+        )
+        energy = EnergyUsage(powerW = 420.0, totalKwh = 137.4, currentKwh = 1.2)
+        powerOn = true; mode = MideaAc.MODE_COOL; tempC = 24.0; fan = 60
+        publishWidget()
+    }
+
+    fun disconnect() {
+        stopRefresh()
+        cancelSleepTimer()
+        viewModelScope.launch { lock.withLock { session?.close() } }
+        session = null
+        irMode = false
+        connectedDevice = null
+        live = null; energy = null
+        status = Status.Idle
+        publishWidget()
+    }
+
+    /**
+     * EN: Enter IR-remote mode: a transmit-only session that drives any Midea AC in line of sight via the
+     *     phone's IR blaster. No LAN, no token, no polling — the shown state is what we last commanded
+     *     (IR is one-way). Live readouts (indoor/outdoor/power) are unavailable here.
+     * DE: In den IR-Fernbedienungs-Modus wechseln: eine reine Sende-Sitzung, die jede Midea-Klima in
+     *     Sichtlinie über den IR-Blaster des Handys steuert. Kein LAN, kein Token, kein Polling — der
+     *     gezeigte Zustand ist das zuletzt Befohlene (IR ist Einweg). Live-Werte (Innen/Außen/Leistung) fehlen.
+     */
+    fun enterIrMode() {
+        stopRefresh()
+        cancelSleepTimer()
+        viewModelScope.launch { lock.withLock { session?.close() } }
+        session = null
+        irMode = true
+        val ctx = getApplication<Application>()
+        connectedDevice = MideaDevice(
+            ip = "IR", port = 0, id = -1L, sn = "", name = ctx.getString(R.string.ir_remote_title),
+            type = 0xAC, version = 3,
+        )
+        status = Status.Connected
+        rateLevels = 0
+        capAnion = false; capSelfClean = false; capOutSilent = false
+        live = null; energy = null
+        // EN: Restore the last assumed IR state so the remote "remembers" what it last sent. We only
+        //     restore the on-screen state — nothing is transmitted on entry, so opening IR mode never
+        //     changes the unit by surprise. DE: Den zuletzt angenommenen IR-Zustand wiederherstellen,
+        //     damit sich die Fernbedienung das zuletzt Gesendete „merkt". Es wird nur der Bildschirm-
+        //     zustand wiederhergestellt — beim Eintritt wird nichts gesendet, das Öffnen des IR-Modus
+        //     verändert das Gerät also nie überraschend.
+        val s = IrStateRepo.load(ctx)
+        powerOn = s.powerOn; mode = s.mode; tempC = s.tempC; fan = s.fan
+        irQuiet = s.quiet; irTurbo = s.turbo; irEcono = s.econo; irSwing = s.swing
+        error = null
+        publishWidget()
+    }
+
+    /** EN: Transmit the current assumed state as one Midea IR frame, then remember it. DE: Den aktuellen angenommenen Zustand als einen Midea-IR-Frame senden und ihn merken. */
+    private fun transmitIrState() {
+        val ctx = getApplication<Application>()
+        val pattern = MideaIr.pattern(
+            powerOn = powerOn,
+            mode = MideaIr.modeFromApp(mode),
+            tempC = tempC.roundToInt().coerceIn(17, 30),
+            fan = MideaIr.fanFromApp(fan),
+        )
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!IrRemote.transmit(ctx, pattern)) {
+                error = ctx.getString(R.string.ir_no_emitter)
+            }
+        }
+        persistIrState()
+    }
+
+    /** EN: Transmit a raw IR special-command frame (Quiet/Turbo/Econo/Swing toggles). DE: Einen rohen IR-Sonderbefehl-Frame senden (Quiet/Turbo/Econo/Swing-Umschalter). */
+    private fun transmitIrRaw(pattern: IntArray) {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!IrRemote.transmit(ctx, pattern)) {
+                error = ctx.getString(R.string.ir_no_emitter)
+            }
+        }
+    }
+
+    /** EN: Save the current assumed IR state so it survives leaving/re-entering IR mode and app restarts. DE: Den aktuellen angenommenen IR-Zustand speichern, damit er das Verlassen/erneute Betreten des IR-Modus und App-Neustarts überlebt. */
+    private fun persistIrState() {
+        IrStateRepo.save(getApplication(), IrStateRepo.IrState(
+            powerOn = powerOn, mode = mode, tempC = tempC, fan = fan,
+            quiet = irQuiet, turbo = irTurbo, econo = irEcono, swing = irSwing,
+        ))
+    }
+
+    // EN: IR special-command toggles. IR is one-way: Quiet has explicit on/off frames, while
+    //     Turbo/Econo/Swing are single toggle frames that flip the unit on every press. The shown
+    //     on/off is therefore our best guess, seeded from the last persisted state.
+    // DE: IR-Sonderbefehl-Umschalter. IR ist einweg: Quiet hat eigene An/Aus-Frames, Turbo/Econo/Swing
+    //     sind einzelne Toggle-Frames, die das Gerät bei jedem Druck umschalten. Die gezeigte An/Aus ist
+    //     daher die beste Annahme, aus dem zuletzt gespeicherten Zustand vorbelegt.
+    fun toggleIrQuiet() { irQuiet = !irQuiet; transmitIrRaw(if (irQuiet) MideaIr.quietOn() else MideaIr.quietOff()); persistIrState() }
+    fun toggleIrTurbo() { irTurbo = !irTurbo; transmitIrRaw(MideaIr.toggleTurbo()); persistIrState() }
+    fun toggleIrEcono() { irEcono = !irEcono; transmitIrRaw(MideaIr.toggleEcono()); persistIrState() }
+    fun toggleIrSwing() { irSwing = !irSwing; transmitIrRaw(MideaIr.toggleSwing()); persistIrState() }
+
+    /**
+     * EN: Copy device-reported state into the desired-state mirror so the UI matches reality.
+     * DE: Den vom Gerät gemeldeten Zustand in den Soll-Zustand übernehmen, damit die UI der Realität entspricht.
+     */
+    private fun syncFromState(s: AcState) {
+        powerOn = s.powerOn
+        mode = s.mode.takeIf { it in 1..5 } ?: mode
+        tempC = s.targetTemp
+        fan = s.fanSpeed.takeIf { it in 1..102 } ?: fan
+        session?.let { it.powerOn = powerOn; it.mode = mode; it.tempC = tempC; it.fan = fan }
+    }
+
+    // EN: ---- control actions ----
+    //     The optimistic UI update always runs; the network command only fires when a real session
+    //     exists. In demo mode (session == null) nothing is ever sent to a device.
+    // DE: ---- Steueraktionen ----
+    //     Die optimistische UI-Aktualisierung läuft immer; der Netzwerkbefehl wird nur ausgelöst, wenn
+    //     eine echte Sitzung besteht. Im Demo-Modus (session == null) wird nie etwas an ein Gerät gesendet.
+    private fun command(optimistic: () -> Unit = {}, block: suspend MideaAcSession.() -> Unit) {
+        optimistic()
+        publishWidget()
+        // EN: IR mode: no LAN session — transmit the full assumed state over the IR blaster instead. DE: IR-Modus: keine LAN-Sitzung — stattdessen den vollen angenommenen Zustand über den IR-Blaster senden.
+        if (irMode) { transmitIrState(); return }
+        val s = session ?: return
+        viewModelScope.launch {
+            busy = true
+            try {
+                lock.withLock { s.block() }
+                error = null
+            } catch (e: Exception) {
+                error = getApplication<Application>().getString(R.string.error_command, e.message ?: "")
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun togglePower() { val v = !powerOn; command({ powerOn = v }) { setPower(v) }; if (v) maybeArmMaxRuntime() }
+    fun applyMode(m: Int) = command({ mode = m }) { setMode(m) }
+    fun nudgeTemp(delta: Double) {
+        // EN: IR is integer-only (17–30 °C), so step by whole degrees in IR mode. DE: IR ist ganzzahlig (17–30 °C), daher im IR-Modus in ganzen Grad schritten.
+        val d = if (irMode) (if (delta > 0) 1.0 else -1.0) else delta
+        val range = if (irMode) 17.0..30.0 else 16.0..30.0
+        val v = (tempC + d).coerceIn(range.start, range.endInclusive)
+        command({ tempC = v }) { setTemp(v) }
+    }
+    fun applyTemp(t: Double) { val v = t.coerceIn(16.0, 30.0); command({ tempC = v }) { setTemp(v) } }
+    fun applyFan(value: Int) = command({ fan = value }) { setFan(value) }
+    fun toggleSwing() { val v = !swing; command({ swing = v }) { setSwing(v) } }
+    fun toggleEco() { val v = !eco; command({ eco = v }) { setEco(v) } }
+    fun applyBeep(on: Boolean) = command({ beep = on; session?.beep = on }) { setBuzzer(on) }
+    fun applyRate(value: Int) = command({ rate = value }) { setRate(value) }
+    /** EN: Flip the indoor unit's LED display panel; the switch reflects what we last sent. DE: Die LED-Anzeige des Innengeräts umschalten; der Schalter zeigt das zuletzt Gesendete. */
+    fun toggleDisplay() { val v = !display; command({ display = v }) { toggleDisplay() } }
+    fun toggleAnion() { val v = !anion; command({ anion = v }) { setAnion(v) } }
+    fun toggleSelfClean() { val v = !selfClean; command({ selfClean = v }) { setSelfClean(v) } }
+    fun toggleOutdoorSilent() { val v = !outSilent; command({ outSilent = v }) { setOutdoorSilent(v) } }
+
+    /**
+     * EN: Apply a whole scene (power/mode/temp/fan/eco/swing) in one shot. The optimistic UI update
+     *     runs immediately; the device command is sent in a single coherent SetState frame.
+     * DE: Eine komplette Szene (Ein-Aus/Modus/Temp/Lüfter/Eco/Swing) auf einmal anwenden. Die
+     *     optimistische UI-Aktualisierung erfolgt sofort; an das Gerät geht ein einziger,
+     *     zusammenhängender SetState-Frame.
+     */
+    fun applyScene(scene: Scene) {
+        command({
+            powerOn = scene.powerOn; mode = scene.mode; tempC = scene.tempC
+            fan = scene.fan; eco = scene.eco; swing = scene.swing
+        }) {
+            powerOn = scene.powerOn; mode = scene.mode; tempC = scene.tempC
+            fan = scene.fan; eco = scene.eco; swing = if (scene.swing) 0x3F else 0
+            apply()
+        }
+    }
+
+    // EN: ---- live refresh loop (polls state + energy every few seconds) ----
+    // DE: ---- Live-Aktualisierungsschleife (fragt Zustand + Energie alle paar Sekunden ab) ----
+    private suspend fun refreshOnce() {
+        val s = session ?: return
+        lock.withLock {
+            s.queryState()?.let { live = it }
+            s.queryEnergy()?.let { energy = it }
+        }
+        publishWidget()
+    }
+
+    private fun startRefresh() {
+        stopRefresh()
+        refreshJob = viewModelScope.launch {
+            while (true) {
+                delay(6000)
+                runCatching { refreshOnce() }
+            }
+        }
+    }
+
+    private fun stopRefresh() { refreshJob?.cancel(); refreshJob = null }
+
+    fun refreshNow() = viewModelScope.launch { runCatching { refreshOnce() } }
+
+    // EN: ---- sleep timer: power the unit off after N minutes ----
+    //     The actual power-off is an AlarmManager alarm (see SleepTimerScheduler), so it still fires
+    //     when the app is closed. The coroutine here only drives the on-screen remaining-time display.
+    // DE: ---- Sleep-Timer: das Gerät nach N Minuten ausschalten ----
+    //     Das eigentliche Ausschalten ist ein AlarmManager-Alarm (siehe SleepTimerScheduler), läuft
+    //     also auch bei geschlossener App. Die Coroutine hier treibt nur die Restzeit-Anzeige.
+    fun startSleepTimer(minutes: Int) {
+        cancelSleepTimer()
+        val dev = connectedDevice ?: return
+        val triggerAt = System.currentTimeMillis() + minutes * 60_000L
+        // EN: Demo device has no cached token; skip the real alarm but still show the countdown. DE: Das Demo-Gerät hat kein gecachtes Token; echten Alarm überspringen, aber Countdown trotzdem zeigen.
+        if (dev.id != 0L) SleepTimerScheduler.schedule(getApplication(), dev.id, triggerAt)
+        startSleepDisplay(triggerAt)
+    }
+
+    fun cancelSleepTimer() {
+        sleepJob?.cancel(); sleepJob = null
+        sleepTimerMinutes = null
+        SleepTimerScheduler.cancel(getApplication())
+    }
+
+    /** EN: Restore the countdown display from a pending alarm when the app reopens. DE: Die Countdown-Anzeige aus einem ausstehenden Alarm wiederherstellen, wenn die App neu öffnet. */
+    private fun restoreSleepTimer() {
+        val triggerAt = SleepTimerScheduler.triggerAt(getApplication()) ?: return
+        if (triggerAt <= System.currentTimeMillis()) {
+            // EN: Already due — the alarm has (or will have) handled the power-off. DE: Bereits fällig — der Alarm hat das Ausschalten erledigt (oder erledigt es).
+            SleepTimerScheduler.clear(getApplication())
+            return
+        }
+        startSleepDisplay(triggerAt)
+    }
+
+    /** EN: Tick the remaining minutes from an absolute trigger time until it elapses. DE: Die Restminuten aus einer absoluten Auslösezeit herunterzählen, bis sie verstrichen ist. */
+    private fun startSleepDisplay(triggerAt: Long) {
+        sleepJob?.cancel()
+        sleepJob = viewModelScope.launch {
+            while (true) {
+                val remaining = triggerAt - System.currentTimeMillis()
+                if (remaining <= 0) {
+                    // EN: If the app is still connected at expiry, power off over the live session and
+                    //     cancel the alarm — the alarm receiver would otherwise open a second, conflicting
+                    //     connection to the same AC. When the app is closed, the alarm handles it instead.
+                    // DE: Ist die App bei Ablauf noch verbunden, über die offene Sitzung ausschalten und
+                    //     den Alarm abbrechen — sonst öffnet der Alarm-Receiver eine zweite, kollidierende
+                    //     Verbindung zur selben Klima. Bei geschlossener App übernimmt stattdessen der Alarm.
+                    if (session != null) {
+                        SleepTimerScheduler.cancel(getApplication())
+                        command({ powerOn = false }) { setPower(false) }
+                    }
+                    sleepTimerMinutes = null
+                    break
+                }
+                // EN: round up so "1m" shows until the last minute actually elapses. DE: aufrunden, damit „1m" bis zum tatsächlichen Ablauf der letzten Minute angezeigt wird.
+                sleepTimerMinutes = ((remaining + 59_999) / 60_000).toInt()
+                delay(1_000)
+            }
+        }
+    }
+
+    override fun onCleared() {
+        stopRefresh(); sleepJob?.cancel()
+        session?.close()
+    }
+}

@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Quick scenes / Schnell-Szenen -->
+    <string name="section_scenes">Szenen</string>
+    <string name="scene_boost">Boost</string>
+    <string name="scene_eco_night">Eco-Nacht</string>
+    <string name="scene_comfort">Komfort</string>
+    <string name="scene_save">Speichern</string>
+    <string name="scene_save_title">Szene speichern</string>
+    <string name="scene_name_label">Szenenname</string>
+    <string name="scene_default_name">Szene</string>
+    <string name="scene_hint">Tippen zum Anwenden · lange drücken zum Bearbeiten</string>
+    <string name="scene_edit_title">Szene bearbeiten</string>
+    <string name="scene_schedule">Täglich ausführen</string>
+    <string name="scene_schedule_at">Uhrzeit: %1$s</string>
+    <string name="scene_schedule_note">Wird automatisch jeden Tag angewendet. Die App muss im Hintergrund erlaubt sein.</string>
+    <string name="scene_delete">Löschen</string>
+    <string name="scene_delete_title">Szene löschen?</string>
+    <string name="scene_delete_msg">„%1$s“ wird entfernt.</string>
+
+    <!-- Wochen-Tagesplaner -->
+    <string name="section_plan">Wochenplan</string>
+    <string name="plan_empty">Noch keine Fenster. Füge eins hinzu, um eine Szene automatisch auszuführen — z. B. maximal kühlen montags von 6 bis 18 Uhr.</string>
+    <string name="plan_need_scene">Lege zuerst eine Szene an — der Plan führt deine Szenen aus.</string>
+    <string name="plan_add">Fenster hinzufügen</string>
+    <string name="plan_hint">Fenster laufen im Hintergrund, auch wenn das Handy im WLAN im Standby ist. Für zuverlässiges Timing die App im Hintergrund erlauben (Einstellungen ▸ Zuverlässige Timer).</string>
+    <string name="plan_new_title">Neues Fenster</string>
+    <string name="plan_edit_title">Fenster bearbeiten</string>
+    <string name="plan_scene_label">Szene</string>
+    <string name="plan_days_label">Tage</string>
+    <string name="plan_from">Von</string>
+    <string name="plan_to">Bis</string>
+    <string name="plan_end_label">Am Ende</string>
+    <string name="plan_end_off">Ausschalten</string>
+    <string name="plan_end_leave">Weiterlaufen</string>
+    <string name="plan_overnight">+1 Tag</string>
+    <string name="plan_every_day">Täglich</string>
+    <string name="plan_disabled">pausiert</string>
+    <string name="plan_to_off">→ aus</string>
+
+    <!-- Devices screen -->
+    <string name="hero_subtitle">Deine Klimaanlage im WLAN</string>
+    <string name="action_discover">Geräte suchen</string>
+    <string name="action_discovering">Suche läuft…</string>
+    <string name="action_manual">Manuell</string>
+    <string name="demo_preview">Vorschau ohne Gerät (Demo)</string>
+    <string name="empty_title">Noch keine Geräte</string>
+    <string name="empty_body">Tippe auf „Geräte suchen“. Das Handy muss im selben WLAN sein wie die Klima.</string>
+    <string name="error_no_devices">Keine Geräte gefunden. Gleiches WLAN? Sonst manuell hinzufügen.</string>
+    <string name="action_connect">Verbinden</string>
+
+    <!-- Control screen -->
+    <string name="cd_back">Zurück</string>
+    <string name="cd_refresh">Aktualisieren</string>
+    <string name="cd_power">Ein/Aus</string>
+    <string name="cd_reorder">Zum Umsortieren ziehen</string>
+    <string name="connected_to">Verbunden · %1$s</string>
+    <string name="disconnected">Getrennt</string>
+    <string name="state_on">EIN</string>
+    <string name="state_off">AUS</string>
+    <string name="target_temp">Zieltemperatur</string>
+    <string name="readout_indoor">Innen</string>
+    <string name="readout_outdoor">Außen</string>
+    <string name="readout_power">Leistung</string>
+
+    <string name="section_mode">Modus</string>
+    <string name="mode_auto">Auto</string>
+    <string name="mode_cool">Kühlen</string>
+    <string name="mode_dry">Trocknen</string>
+    <string name="mode_heat">Heizen</string>
+    <string name="mode_fan">Lüften</string>
+
+    <string name="section_fan">Lüftergeschwindigkeit</string>
+    <string name="fan_auto">Auto</string>
+    <string name="fan_min">1%</string>
+    <string name="fan_silent">Leise</string>
+    <string name="fan_low">Niedrig</string>
+    <string name="fan_medium">Mittel</string>
+    <string name="fan_high">Hoch</string>
+    <string name="fan_turbo">Turbo</string>
+    <string name="fan_automatic">Automatisch</string>
+    <string name="fan_level">Stufe: %1$d%%</string>
+
+    <string name="section_status">Live-Status</string>
+    <string name="status_indoor">Innentemperatur</string>
+    <string name="status_outdoor">Außentemperatur</string>
+    <string name="status_power">Leistung</string>
+    <string name="status_total">Verbrauch gesamt</string>
+    <string name="status_error">Fehlercode</string>
+    <string name="status_error_none">keiner</string>
+    <string name="status_error_code">#%1$d</string>
+    <string name="status_cost">Kosten gesamt</string>
+
+    <!-- Einstellungen: Anzeige &amp; Preis -->
+    <string name="settings_display">Anzeige &amp; Preis</string>
+    <string name="unit_fahrenheit">°F (Fahrenheit) anzeigen</string>
+    <string name="price_per_kwh">Preis pro kWh</string>
+    <string name="price_hint">Für die Schätzung der Gesamtkosten aus dem Verbrauch.</string>
+
+    <string name="section_options">Optionen</string>
+    <string name="option_swing">Swing (Lamellen)</string>
+    <string name="option_eco">Eco-Modus</string>
+    <string name="option_beep">Signalton</string>
+    <string name="option_anion">Ionisierer</string>
+    <string name="option_out_silent">Außengerät leise</string>
+    <string name="option_self_clean">Selbstreinigung</string>
+    <string name="option_display">Anzeige / LED</string>
+
+    <string name="section_gear">Kompressor-Drossel</string>
+    <string name="gear_full">Voll</string>
+    <string name="gear_75">75%</string>
+    <string name="gear_50">50%</string>
+
+    <string name="section_sleep">Sleep-Timer</string>
+    <string name="sleep_active">Schaltet in %1$d min aus</string>
+    <string name="sleep_cancel">Timer abbrechen</string>
+    <string name="sleep_custom">Eigene…</string>
+    <string name="sleep_custom_title">Sleep-Timer</string>
+    <string name="sleep_custom_label">Minuten</string>
+    <string name="action_start">Starten</string>
+
+    <!-- Steuer-Bildschirm: Hinweis zum Umsortieren der Karten -->
+    <string name="layout_hint">Tipp: Karte lange drücken, um sie in eine andere Reihenfolge zu ziehen.</string>
+
+    <!-- Manual device dialog -->
+    <string name="manual_title">Gerät manuell hinzufügen</string>
+    <string name="manual_hint">Für Verbindungen ohne Broadcast-Suche. Die Geräte-ID findest du in der Midea/SmartHome-App oder per Netzwerk-Scan.</string>
+    <string name="field_ip">IP-Adresse</string>
+    <string name="field_port">Port</string>
+    <string name="field_id">Geräte-ID (Dezimal)</string>
+    <string name="field_name">Name (optional)</string>
+    <string name="action_add">Hinzufügen</string>
+    <string name="action_cancel">Abbrechen</string>
+
+    <!-- Token-Export -->
+    <string name="cd_export">Token exportieren</string>
+    <string name="export_title">Token exportieren</string>
+    <string name="export_hint">Mit diesen Zugangsdaten kannst du dieses Gerät lokal ohne Cloud steuern — sichere sie oder nutze sie in anderen Tools. Halte sie geheim.</string>
+    <string name="export_none">Noch kein Token. Verbinde dich einmal online mit dem Gerät, dann exportieren.</string>
+    <string name="export_copy">Kopieren</string>
+    <string name="export_share">Teilen</string>
+    <string name="export_copied">In Zwischenablage kopiert</string>
+    <string name="action_close">Schließen</string>
+    <string name="import_button">Importieren</string>
+    <string name="import_title">Token importieren</string>
+    <string name="import_hint">Füge einen Token-Block ein (aus Export, msmart, …). Das Gerät läuft dann offline.</string>
+    <string name="import_field">Token-Block</string>
+    <string name="import_ok">Token importiert</string>
+    <string name="import_error">Token-Block nicht lesbar</string>
+
+    <!-- Bekannte (gecachte) Geräte in der Geräteliste -->
+    <string name="known_devices">Gespeicherte Geräte (offline)</string>
+
+    <!-- Schnelleinstellungen-Kachel -->
+    <string name="tile_label">Klima Ein/Aus</string>
+
+    <!-- Demo / errors -->
+    <string name="demo_device_name">Vorschau (Demo)</string>
+    <string name="default_device_name">Midea</string>
+    <string name="error_connect">Verbindung fehlgeschlagen: %1$s</string>
+    <string name="error_command">Befehl fehlgeschlagen: %1$s</string>
+
+    <!-- First-run disclaimer -->
+    <string name="disclaimer_title">Bevor du loslegst</string>
+    <string name="disclaimer_body">ClimaPilot ist eine unabhängige App und steht in keiner Verbindung zu Midea und wird von Midea weder unterstützt noch freigegeben. Sie steuert kompatible Klimaanlagen über dein lokales WLAN.\n\nStelle sicher, dass dein Gerät korrekt installiert und betriebssicher ist, bevor du Befehle sendest. Die Nutzung erfolgt auf eigene Gefahr; die Autoren übernehmen keine Haftung für Schäden oder Verluste.\n\nMesswerte wie die Leistung stammen vom Gerät und können ungenau sein.\n\nHinweis: Beim ersten Verbinden mit einem Gerät holt ClimaPilot einmalig ein Zugriffs-Token von Mideas Server (kein Konto nötig). Danach läuft die Steuerung vollständig lokal — du kannst der App den Internetzugang sogar entziehen.</string>
+    <string name="disclaimer_accept">Verstanden</string>
+
+    <!-- Widget -->
+    <string name="widget_description">Schnellsteuerung der Klima</string>
+    <string name="widget_not_connected">Nicht verbunden</string>
+    <string name="widget_off">Aus</string>
+    <string name="widget_on">An</string>
+    <string name="widget_indoor">Innen %1$s</string>
+    <string name="widget_power">Ein/Aus</string>
+    <string name="widget_cool_down">Kühler</string>
+    <string name="widget_warm_up">Wärmer</string>
+    <string name="widget_mode">Modus</string>
+    <string name="widget_all_label">Klima — alles</string>
+    <string name="widget_power_label">Klima — Ein/Aus</string>
+    <string name="widget_temp_label">Klima — Temperatur</string>
+    <string name="widget_mode_label">Klima — Modus</string>
+    <string name="widget_all_desc">Name, Temperatur, Ein/Aus &amp; Modus</string>
+    <string name="widget_power_desc">Klima ein-/ausschalten</string>
+    <string name="widget_temp_desc">Temperatur höher oder niedriger</string>
+    <string name="widget_mode_desc">Betriebsmodus umschalten</string>
+
+    <!-- Settings & changelog -->
+    <string name="settings">Einstellungen</string>
+    <string name="cd_settings">Einstellungen</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="changelog_title">Änderungen</string>
+    <string name="support_title">Entwicklung unterstützen</string>
+    <string name="support_body">ClimaPilot ist kostenlos und werbefrei. Wenn es dir hilft, hält ein kleines Trinkgeld es am Leben — danke!</string>
+    <string name="support_kofi">Kaffee ausgeben (Ko-fi)</string>
+    <string name="support_paypal">Trinkgeld per PayPal</string>
+    <string name="credits_title">Danksagung</string>
+    <string name="credits_body">Das lokale Midea-Protokoll von ClimaPilot ist eine Kotlin-Portierung des großartigen Projekts midea-msmart von @mill1000. Riesigen Dank — ohne ihre Arbeit gäbe es diese App nicht.</string>
+    <string name="credits_link">midea-msmart auf GitHub</string>
+    <string name="changelog_0_6_title">Version 0.6</string>
+    <string name="changelog_0_6_body">•  Neu: In-App-Updater — prüft GitHub auf neuere Versionen und installiert sie mit einem Tipp (Installation bestätigst du selbst). Auto-Prüfung beim Start in den Einstellungen abschaltbar\n•  Neu: Anzeige-/LED-Schalter in den Optionen — die Anzeige am Innengerät ein-/ausschalten</string>
+    <string name="changelog_0_5_title">Version 0.5</string>
+    <string name="changelog_0_5_body">•  Neu: Wochen-Tagesplaner — Szenen wiederkehrenden Wochentag-+Zeit-Fenstern zuweisen (z. B. maximal kühlen montags 6–18) auf einem visuellen Wochenkalender; am Ende ausschalten oder weiterlaufen\n•  Läuft im Hintergrund, auch wenn das Handy im WLAN ruht (Doze-fest), übersteht Neustarts\n•  Hinweis: solange ein Plan aktiv ist, zeigt Android das Wecker-Symbol; für zuverlässiges Timing den Hintergrund unter Einstellungen ▸ Zuverlässige Timer erlauben</string>
+    <string name="changelog_0_4_2_title">Version 0.4.2</string>
+    <string name="changelog_0_4_2_body">•  Behoben: Das Alles-Widget auf dem Homescreen ließ sich nicht laden („Problem beim Laden des Widgets")\n•  IR-Fernbedienung: Swing-, Leise-, Turbo- und Eco-Schalter ergänzt — merkt sich jetzt zudem den zuletzt gesendeten Zustand\n•  Lüftergeschwindigkeit: 1%-Schnellwahl ergänzt</string>
+    <string name="changelog_0_4_1_title">Version 0.4.1</string>
+    <string name="changelog_0_4_1_body">•  Neu: IR-Fernbedienungs-Modus (Infrarot) — die Klima wie mit einer Fernbedienung steuern, auf Handys mit IR-Blaster, ohne WLAN\n•  Behoben: Die App ließ sich nicht über eine ältere Version aktualisieren (der App-Signatur-Key wurde wiederhergestellt)</string>
+    <string name="changelog_0_4_title">Version 0.4</string>
+    <string name="changelog_0_4_body">•  Neue Reiter-Navigation: Steuern · Optionen · Szenen · Status · Verlauf — wird auf Tablets und im Querformat zur seitlichen Leiste\n•  Energie- &amp; Filter-Verlauf mit Charts — Leistung, Innen-/Außentemperatur und Lüfterstufe, nach Stunde / Tag / Woche / Monat oder gewähltem Tag, pro Klima; optionale Hintergrund-Aufzeichnung etwa alle 15 min (WLAN)\n•  Wear-OS-App — die Klima von der Uhr steuern\n•  Zuverlässiger Aus-/Sleep-Timer — mit Wiederholungen, übersteht Neustart, samt Live-Countdown-Benachrichtigung (Jetzt aus / Abbrechen)\n•  Auto-Aus nach maximaler Laufzeit\n•  App-Sperre per Fingerabdruck oder PIN\n•  Modus-Kachel für Schnelleinstellungen · Launcher-Shortcuts (Aus / Szene / Demo)\n•  „Zuverlässige Timer“-Hilfe (Akku-Optimierung &amp; Hersteller-Autostart)\n•  Neu gestalteter EIN/AUS-Schieberegler und kompaktere Modus- &amp; Lüftersteuerung</string>
+    <string name="changelog_0_3_2_title">Version 0.3.2</string>
+    <string name="changelog_0_3_2_body">•  Absturz beim Starten des Sleep-Timers auf manchen Geräten behoben (z. B. Xiaomi/HyperOS)</string>
+    <string name="changelog_0_3_1_title">Version 0.3.1</string>
+    <string name="changelog_0_3_1_body">•  Sleep-Timer schaltet die Klima jetzt pünktlich aus, auch bei geschlossener App und im Standby (Doze)</string>
+    <string name="changelog_0_3_title">Version 0.3</string>
+    <string name="changelog_0_3_body">•  Behoben: ein gespeichertes Gerät konnte nach einer Suche doppelt erscheinen\n•  Behoben: der Sleep-Timer schaltet die Klima jetzt auch bei geschlossener App aus\n•  Widgets nach Funktion neu aufgeteilt: eigene Ein/Aus-, Temperatur- &amp; Modus-Widgets + überarbeitetes Alles-Widget\n•  Modus-Widget: jeden Modus direkt über Chips wählen (aktiver hervorgehoben) statt durchzuschalten\n•  Alles-Widget neu gestaltet: zentrierter Ein/Aus-Knopf, Verbindungslicht, Temperatur &amp; Modus-Chips</string>
+    <string name="changelog_0_2_title">Version 0.2</string>
+    <string name="changelog_0_2_body">•  Schnell-Szenen mit Editor &amp; Tagesplan\n•  Live-Status: Leistung, Gesamtverbrauch &amp; geschätzte Kosten\n•  Optionen: Swing, Eco, Signalton — plus Ionisierer, Außen-Leise &amp; Selbstreinigung, wo unterstützt\n•  Kompressor-Drossel; Sleep-Timer mit eigener, gespeicherter Dauer\n•  Offline-Token-Caching — Internet nur beim ersten Verbinden; Token exportieren &amp; importieren\n•  Gespeicherte Geräte für sofortiges Offline-Wiederverbinden\n•  Karten per Zieh-Griff umsortieren\n•  Homescreen-Widget in 1×1 / 2×2 / 4×2 (Ein/Aus, Temperatur, Modus) + Schnelleinstellungen-Kachel\n•  °C/°F-Umschaltung und Preis pro kWh</string>
+    <string name="changelog_0_1_title">Version 0.1</string>
+    <string name="changelog_0_1_body">•  Erste Veröffentlichung\n•  Lokale Steuerung von Midea-Klimageräten über WLAN\n•  Modus, Temperatur, Lüfter, Swing, Eco &amp; Signalton\n•  Live-Status: Innen-/Außentemperatur, Leistung, Verbrauch, Fehlercode\n•  Schnell-Szenen &amp; Sleep-Timer\n•  Kompressor-Drossel\n•  Demo-Modus ohne Gerät</string>
+
+    <!-- Hintergrund-Zuverlässigkeit (Akku / Hersteller-Autostart) -->
+    <string name="reliability_title">Zuverlässige Timer</string>
+    <string name="reliability_body">Damit Sleep-Timer und Szenen-Zeitpläne auch bei geschlossener App auslösen, erlaube ClimaPilot, im Hintergrund zu laufen.</string>
+    <string name="reliability_battery_ok">Akku-Optimierung: aus ✓</string>
+    <string name="reliability_battery_warn">Akku-Optimierung ist an — Timer können verspätet sein oder ausfallen.</string>
+    <string name="reliability_battery_action">Hintergrund erlauben (Akku)</string>
+    <string name="reliability_autostart_action">Autostart erlauben (Hersteller)</string>
+
+    <!-- In-App-Updater (GitHub-/Sideload-Build) -->
+    <string name="update_title">App-Updates</string>
+    <string name="update_body">Neue Versionen werden von GitHub geladen. Die Installation bestätigst du immer selbst.</string>
+    <string name="update_current">Installiert: %1$s</string>
+    <string name="update_auto_label">Beim Start automatisch prüfen</string>
+    <string name="update_check_button">Nach Updates suchen</string>
+    <string name="update_checking">Suche…</string>
+    <string name="update_uptodate">Du hast die neueste Version (%1$s).</string>
+    <string name="update_error">Update-Prüfung fehlgeschlagen. Verbindung prüfen und erneut versuchen.</string>
+    <string name="update_available_title">Update verfügbar</string>
+    <string name="update_available_body">Version %1$s ist verfügbar — du hast %2$s.</string>
+    <string name="update_install">Aktualisieren</string>
+    <string name="update_downloading">Lädt… %1$d%%</string>
+    <string name="update_later">Später</string>
+    <string name="update_failed">Download fehlgeschlagen. Bitte später erneut versuchen.</string>
+    <string name="update_verify_failed">Der Download hat die Sicherheitsprüfung nicht bestanden und wurde nicht installiert.</string>
+    <string name="update_need_permission">Erlaube ClimaPilot das Installieren von Apps und tippe dann erneut auf Aktualisieren.</string>
+
+    <!-- Launcher-Shortcuts -->
+    <string name="shortcut_off">Ausschalten</string>
+    <string name="shortcut_demo">Demo</string>
+    <string name="shortcut_scene">Anwenden: %1$s</string>
+
+    <!-- Auto-Aus (Max-Laufzeit) -->
+    <string name="autooff_title">Auto-Aus</string>
+    <string name="autooff_body">Sicherheits-Abschaltung: Läuft die Klima länger, schaltet sie sich automatisch aus — die lokale Entsprechung eines Abwesenheits-Timers (außerhalb des WLANs erreichst du die Klima nicht mehr). 0 = aus.</string>
+    <string name="autooff_hours_label">Ausschalten nach (Stunden)</string>
+
+    <!-- Sleep-Timer-Countdown-Benachrichtigung -->
+    <string name="notif_channel_timer">Sleep-Timer</string>
+    <string name="notif_timer_title">Sleep-Timer läuft</string>
+    <string name="notif_timer_text">Die Klima schaltet sich am Ende des Countdowns aus.</string>
+    <string name="notif_timer_off_now">Jetzt aus</string>
+    <string name="notif_timer_cancel">Abbrechen</string>
+
+    <!-- App-Sperre (Biometrie) -->
+    <string name="lock_card_title">App-Sperre</string>
+    <string name="lock_card_body">Verlange Fingerabdruck, Gesicht oder Bildschirm-PIN, um ClimaPilot zu öffnen — damit niemand sonst deine Klima steuern kann.</string>
+    <string name="lock_card_switch">Zum Öffnen entsperren</string>
+    <string name="lock_title">ClimaPilot entsperren</string>
+    <string name="lock_subtitle">Zum Steuern der Klima authentifizieren</string>
+    <string name="lock_unlock">Entsperren</string>
+
+    <!-- Modus-Schnelleinstellungen-Kachel -->
+    <string name="tile_mode_label">Klima-Modus</string>
+
+    <!-- Energie- & Filter-Verlauf -->
+    <string name="history_title">Verlauf</string>
+    <string name="history_card_title">Energie &amp; Filter</string>
+    <string name="history_card_body">Leistungsverlauf und Gesamtverbrauch sehen und verfolgen, wann der Filter gereinigt werden muss.</string>
+    <string name="history_card_open">Verlauf öffnen</string>
+    <string name="history_power_title">Leistung (24 h)</string>
+    <string name="history_empty">Noch zu wenig Daten — nutze die Klima eine Weile und schau wieder vorbei.</string>
+    <string name="history_peak">Spitze: %1$d W</string>
+    <string name="history_totals_title">Verbrauch</string>
+    <string name="history_total_kwh">Gesamt: %1$.1f kWh</string>
+    <string name="history_total_cost">Geschätzte Kosten: %1$.2f €</string>
+    <string name="history_filter_title">Filter</string>
+    <string name="history_filter_runtime">Laufzeit seit letzter Reinigung: %1$d h von %2$d h</string>
+    <string name="history_filter_due">Zeit, den Filter zu reinigen.</string>
+    <string name="history_filter_reset">Filter gereinigt (zurücksetzen)</string>
+    <string name="history_record_title">Verlauf aufzeichnen</string>
+    <string name="history_record_body">Wenn an, protokolliert ClimaPilot Leistung, Temperaturen und Lüfter und fragt die Klima etwa alle 15 min im Hintergrund ab (nur WLAN). Standardmäßig aus.</string>
+    <string name="history_record_switch">Klima-Daten aufzeichnen</string>
+    <string name="history_indoor_title">Innentemperatur (24 h)</string>
+    <string name="history_outdoor_title">Außentemperatur (24 h)</string>
+    <string name="history_fan_title">Lüfterstufe (24 h)</string>
+    <string name="history_metric_summary">Jetzt %1$s%2$s · min %3$s · max %4$s%5$s</string>
+    <string name="range_hour">Stunde</string>
+    <string name="range_day">Tag</string>
+    <string name="range_week">Woche</string>
+    <string name="range_month">Monat</string>
+    <string name="history_pick_day">Tag wählen</string>
+    <string name="history_day">Tag: %1$s</string>
+    <string name="history_range_kwh">In diesem Zeitraum: %1$.1f kWh</string>
+    <string name="history_range_cost">Geschätzte Kosten: %1$.2f €</string>
+
+    <!-- Spenden-Hinweis -->
+    <string name="donate_prompt_title">Gefällt dir ClimaPilot?</string>
+    <string name="donate_prompt_body">ClimaPilot ist kostenlos und werbefrei. Wenn es seinen Platz auf deinem Handy verdient hat, hält ein kleines Trinkgeld es am Leben — danke!</string>
+    <string name="donate_later">Vielleicht später</string>
+    <string name="donate_already">Schon unterstützt</string>
+
+    <!-- IR-Fernbedienungs-Modus -->
+    <string name="ir_remote_title">IR-Fernbedienung</string>
+    <string name="ir_remote_entry">IR-Fernbedienung (Infrarot)</string>
+    <string name="ir_remote_subtitle">Infrarot · nur senden</string>
+    <string name="ir_no_emitter">Dieses Handy hat keinen IR-Sender</string>
+    <string name="option_quiet">Leise</string>
+    <string name="option_turbo">Turbo</string>
+    <string name="ir_options_hint">Infrarot ist einweg — diese Schalter zeigen das zuletzt Gesendete, nicht den echten Gerätezustand.</string>
+
+    <!-- Untere Navigationsleiste -->
+    <string name="nav_control">Steuern</string>
+    <string name="nav_status">Status</string>
+    <string name="nav_options">Optionen</string>
+    <string name="nav_scenes">Szenen</string>
+    <string name="nav_history">Verlauf</string>
+</resources>

@@ -1,0 +1,39 @@
+# F-Droid build recipe for ClimaPilot (FOSS edition).
+#
+# This file does NOT live in this app repo at runtime — it must be copied into
+# the F-Droid data repo as:  metadata/com.climapilot.free.yml
+# (see fdroid/SUBMISSION.md). It is kept here only as the ready-to-submit source.
+
+Categories:
+  - Connectivity
+License: MIT
+AuthorName: Peter Holzhauser
+WebSite: https://github.com/pit711/climapilot-fdroid
+SourceCode: https://github.com/pit711/climapilot-fdroid
+IssueTracker: https://github.com/pit711/climapilot-fdroid/issues
+Donate: https://ko-fi.com/711it
+
+AutoName: ClimaPilot
+Description: |-
+    ClimaPilot talks directly to a Midea air conditioner on the local Wi-Fi
+    network — no manufacturer cloud and no account. A one-time token is fetched
+    on the first connect; afterwards the app works fully offline.
+
+    This is the free and open-source edition: no proprietary dependencies
+    (no Google Play Services) and no in-app updater.
+
+RepoType: git
+Repo: https://github.com/pit711/climapilot-fdroid.git
+
+Builds:
+  - versionName: "0.6"
+    versionCode: 11
+    commit: v0.6
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version v%v
+UpdateCheckMode: Tags
+CurrentVersion: "0.6"
+CurrentVersionCode: 11

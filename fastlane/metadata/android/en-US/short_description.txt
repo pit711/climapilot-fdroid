@@ -1,0 +1,1 @@
+Control your Midea air conditioner locally over Wi-Fi, no cloud account.

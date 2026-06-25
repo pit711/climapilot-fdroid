@@ -1,0 +1,25 @@
+ClimaPilot is a small, ad-free app that talks directly to your Midea air conditioner on your local Wi-Fi network. Your phone and the AC only need to be on the same Wi-Fi — nothing is sent through a manufacturer cloud, and there is no account to create.
+
+A one-time token is fetched once on the first connect; after that the app works fully offline.
+
+Features:
+
+* Local control over Wi-Fi (LAN protocol, V3 devices)
+* Works offline after the first connect
+* Power, mode (auto / cool / dry / heat / fan), target temperature (°C/°F)
+* Fan-speed presets and a fine slider, swing, eco mode, beep
+* Device-specific modes where supported: ionizer, outdoor-silent, self-clean
+* Live status: indoor/outdoor temperature, power draw, consumption and estimated cost
+* Quick scenes with a full editor and a daily schedule
+* Weekly day-planner: assign scenes to recurring weekday + time windows, running reliably in the background even while idle
+* Reliable sleep/off timer (survives reboot) and auto power-off after a maximum runtime
+* Energy and filter history with charts
+* IR-remote mode on phones with an IR blaster — control the AC like a remote, no Wi-Fi needed
+* Home-screen widgets and Quick Settings tiles for offline control
+* Optional app lock (fingerprint / PIN)
+* Export/import the device token for offline backup
+* Demo mode to explore the UI without a device
+
+This is the free and open-source edition: no proprietary dependencies and no in-app updater — updates come through F-Droid.
+
+ClimaPilot is an independent project and is not affiliated with, endorsed by, or supported by Midea. Use at your own risk.

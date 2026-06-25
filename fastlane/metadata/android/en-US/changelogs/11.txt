@@ -1,0 +1,10 @@
+First F-Droid release (based on ClimaPilot 0.6).
+
+* Local Wi-Fi control of Midea air conditioners, offline after the first connect
+* Scenes, daily schedules and a weekly day-planner
+* Reliable sleep/off timer and auto power-off
+* Energy & filter history with charts
+* IR-remote mode, home-screen widgets and Quick Settings tiles
+* Optional app lock
+
+Free & open-source build: no Google Play Services, no in-app updater.

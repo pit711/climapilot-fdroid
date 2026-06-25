@@ -1,0 +1,10 @@
+Erste F-Droid-Veröffentlichung (basierend auf ClimaPilot 0.6).
+
+* Lokale WLAN-Steuerung von Midea-Klimaanlagen, offline nach dem ersten Verbinden
+* Szenen, Tagespläne und ein Wochen-Tagesplaner
+* Zuverlässiger Sleep-/Aus-Timer und Auto-Aus
+* Energie- & Filter-Verlauf mit Charts
+* IR-Fernbedienungs-Modus, Homescreen-Widgets und Schnelleinstellungen-Kacheln
+* Optionale App-Sperre
+
+Freier, quelloffener Build: kein Google Play Services, kein In-App-Updater.

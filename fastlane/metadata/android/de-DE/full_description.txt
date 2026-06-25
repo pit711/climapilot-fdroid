@@ -1,0 +1,25 @@
+ClimaPilot ist eine kleine, werbefreie App, die direkt mit deiner Midea-Klimaanlage im lokalen WLAN spricht. Handy und Klima müssen nur im selben WLAN sein — es läuft nichts über eine Hersteller-Cloud, und es gibt kein Konto anzulegen.
+
+Beim ersten Verbinden wird einmalig ein Token geholt; danach arbeitet die App vollständig offline.
+
+Funktionen:
+
+* Lokale Steuerung über WLAN (LAN-Protokoll, V3-Geräte)
+* Offline nach dem ersten Verbinden
+* Ein/Aus, Modus (Auto / Kühlen / Trocknen / Heizen / Lüften), Zieltemperatur (°C/°F)
+* Lüfter-Presets und Feinregler, Swing, Eco-Modus, Signalton
+* Gerätespezifische Modi, wo unterstützt: Ionisierer, Außen-Leise, Selbstreinigung
+* Live-Status: Innen-/Außentemperatur, Leistung, Verbrauch und geschätzte Kosten
+* Schnell-Szenen mit vollem Editor und Tagesplan
+* Wochen-Tagesplaner: Szenen wiederkehrenden Wochentag-+Zeit-Fenstern zuweisen, läuft zuverlässig im Hintergrund, auch im Standby
+* Zuverlässiger Sleep-/Aus-Timer (übersteht Neustart) und Auto-Aus nach maximaler Laufzeit
+* Energie- und Filter-Verlauf mit Charts
+* IR-Fernbedienungs-Modus auf Handys mit IR-Blaster — die Klima wie mit einer Fernbedienung steuern, ohne WLAN
+* Homescreen-Widgets und Schnelleinstellungen-Kacheln für die Offline-Steuerung
+* Optionale App-Sperre (Fingerabdruck / PIN)
+* Geräte-Token exportieren/importieren als Offline-Backup
+* Demo-Modus, um die App ohne Gerät auszuprobieren
+
+Dies ist die freie, quelloffene Edition: keine proprietären Abhängigkeiten und kein In-App-Updater — Updates kommen über F-Droid.
+
+ClimaPilot ist ein unabhängiges Projekt und steht in keiner Verbindung zu Midea, wird von Midea weder unterstützt noch freigegeben. Die Nutzung erfolgt auf eigene Gefahr.
