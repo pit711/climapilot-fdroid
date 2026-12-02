@@ -24,7 +24,7 @@
   <img src="docs/screenshot-history.png" width="19%" alt="History &amp; charts">
 </p>
 
-🇬🇧 [English](#english) · 🇩🇪 [Deutsch](#deutsch)
+[English](#english) · [Deutsch](#deutsch)
 
 ---
 
@@ -41,7 +41,7 @@ ClimaPilot is an ad-free Android app that talks **directly to your Midea air con
 - Live status: indoor / outdoor temperature, power draw, consumption, **estimated cost** (price per kWh)
 - Quick scenes with a full editor & **daily schedule**
 - **Weekly day-planner** — assign scenes to recurring weekday + time windows (e.g. *max cooling on Mondays, 6–18*) on a visual week calendar; each window applies its scene at the start and can switch the AC off at the end. Runs in the background even while the phone is idle on Wi-Fi.
-- Compressor throttle (where supported) · reliable sleep/off timer (survives reboot) with a live countdown notification · auto power-off after a max runtime
+- Compressor throttle (where supported) · sleep/off timer (survives reboot) with a live countdown notification · auto power-off after a max runtime
 - **Tabbed layout** — Control · Options · Scenes · Status · History — adapts to a side navigation rail on tablets and in landscape
 - **Energy & filter history with charts** — power, indoor/outdoor temperature and fan level, by hour / day / week / month or a chosen day, per AC; optional background recording every ~15 min (Wi-Fi)
 - **IR-remote mode** — on phones with an IR blaster, control the AC like a remote (infrared), no Wi-Fi needed
@@ -63,7 +63,7 @@ ClimaPilot is free and ad-free. Tips:
 - **PayPal:** https://paypal.me/711IT
 
 ### Credits
-Thanks to **[@mill1000](https://github.com/mill1000)** and the **[midea-msmart](https://github.com/mill1000/midea-msmart)** project. ClimaPilot's entire local Midea protocol — LAN handshake, encryption, command framing and the NetHome Plus cloud token exchange — is a Kotlin port of their reverse-engineered work.
+ClimaPilot's local Midea protocol (LAN handshake, encryption, command framing and the NetHome Plus cloud token exchange) is a Kotlin port of **[midea-msmart](https://github.com/mill1000/midea-msmart)** by **[@mill1000](https://github.com/mill1000)**.
 
 ### Disclaimer
 ClimaPilot is an independent project and is **not affiliated with, endorsed by, or supported by Midea**. It controls compatible air conditioners over your local Wi-Fi. Make sure your unit is correctly installed and safe to operate before sending commands. Use at your own risk; the authors accept no liability for any damage or loss. Measured values such as power draw come from the device and may be inaccurate.
@@ -83,7 +83,7 @@ ClimaPilot ist eine werbefreie Android-App, die **direkt mit deiner Midea-Klimaa
 - Live-Status: Innen-/Außentemperatur, Leistung, Verbrauch, **geschätzte Kosten** (Preis pro kWh)
 - Schnell-Szenen mit vollem Editor & **Tagesplan**
 - **Wochen-Tagesplaner** — Szenen wiederkehrenden Wochentag-+Zeit-Fenstern zuweisen (z. B. *maximal kühlen montags 6–18*) auf einem visuellen Wochenkalender; jedes Fenster wendet beim Start seine Szene an und kann die Klima am Ende ausschalten. Läuft im Hintergrund, auch wenn das Handy im WLAN ruht.
-- Kompressor-Drossel (wo unterstützt) · zuverlässiger Sleep-/Aus-Timer (übersteht Neustart) mit Live-Countdown-Benachrichtigung · Auto-Aus nach maximaler Laufzeit
+- Kompressor-Drossel (wo unterstützt) · Sleep-/Aus-Timer (übersteht Neustart) mit Live-Countdown-Benachrichtigung · Auto-Aus nach maximaler Laufzeit
 - **Reiter-Layout** — Steuern · Optionen · Szenen · Status · Verlauf — wird auf Tablets und im Querformat zur seitlichen Navigationsleiste
 - **Energie- & Filter-Verlauf mit Charts** — Leistung, Innen-/Außentemperatur und Lüfterstufe, nach Stunde / Tag / Woche / Monat oder gewähltem Tag, pro Klima; optionale Hintergrund-Aufzeichnung etwa alle 15 min (WLAN)
 - **IR-Fernbedienungs-Modus** — auf Handys mit IR-Blaster die Klima wie mit einer Fernbedienung steuern (Infrarot), ohne WLAN
@@ -105,7 +105,7 @@ ClimaPilot ist kostenlos und werbefrei. Trinkgeld:
 - **PayPal:** https://paypal.me/711IT
 
 ### Danksagung
-Dank an **[@mill1000](https://github.com/mill1000)** und das Projekt **[midea-msmart](https://github.com/mill1000/midea-msmart)**. Das komplette lokale Midea-Protokoll von ClimaPilot — LAN-Handshake, Verschlüsselung, Befehls-Framing und der NetHome-Plus-Cloud-Token-Austausch — ist eine Kotlin-Portierung ihrer reverse-engineerten Arbeit.
+Das lokale Midea-Protokoll von ClimaPilot (LAN-Handshake, Verschlüsselung, Befehls-Framing und der NetHome-Plus-Cloud-Token-Austausch) ist eine Kotlin-Portierung von **[midea-msmart](https://github.com/mill1000/midea-msmart)** von **[@mill1000](https://github.com/mill1000)**.
 
 ### Haftungsausschluss
 ClimaPilot ist ein unabhängiges Projekt und steht **in keiner Verbindung zu Midea, wird von Midea weder unterstützt noch freigegeben**. Die App steuert kompatible Klimaanlagen über dein lokales WLAN. Stelle sicher, dass dein Gerät korrekt installiert und betriebssicher ist, bevor du Befehle sendest. Die Nutzung erfolgt auf eigene Gefahr; die Autoren übernehmen keine Haftung für Schäden oder Verluste. Messwerte wie die Leistung stammen vom Gerät und können ungenau sein.
